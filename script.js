@@ -3,6 +3,16 @@
 const form = document.getElementById("trademarkForm");
 const trademarkList = document.getElementById("trademarkList");
 
+// Load saved trademark data
+let trademarks = JSON.parse(
+    localStorage.getItem("trademarks") || "[]"
+);
+
+// Save trademark data
+function saveTrademarks() {
+    localStorage.setItem("trademarks", JSON.stringify(trademarks));
+}
+
 // Calculate remaining days
 function calculateDday(deadline) {
     const today = new Date();
@@ -45,7 +55,51 @@ function formatDday(days) {
     }
 }
 
-// Add a trademark to the table
+// Display trademark records
+function renderTrademarks() {
+    trademarkList.innerHTML = "";
+
+    // Sort records by deadline
+    trademarks.sort(function(a, b) {
+        return a.deadline.localeCompare(b.deadline);
+    });
+
+    trademarks.forEach(function(item, index) {
+        const days = calculateDday(item.deadline);
+        const row = document.createElement("tr");
+
+        [
+            item.trademark,
+            item.country,
+            item.deadline,
+            formatDday(days)
+        ].forEach(function(value) {
+            const cell = document.createElement("td");
+            cell.textContent = value;
+            row.appendChild(cell);
+        });
+
+        row.cells[3].className = getStatus(days);
+
+        // Create a delete button
+        const actionCell = document.createElement("td");
+        const deleteButton = document.createElement("button");
+
+        deleteButton.textContent = "Delete";
+
+        deleteButton.addEventListener("click", function() {
+            trademarks.splice(index, 1);
+            saveTrademarks();
+            renderTrademarks();
+        });
+
+        actionCell.appendChild(deleteButton);
+        row.appendChild(actionCell);
+        trademarkList.appendChild(row);
+    });
+}
+
+// Add a new trademark
 form.addEventListener("submit", function(event) {
     event.preventDefault();
 
@@ -57,34 +111,16 @@ form.addEventListener("submit", function(event) {
         return;
     }
 
-    const days = calculateDday(deadline);
-    const status = getStatus(days);
-
-    const row = document.createElement("tr");
-
-    [trademark, country, deadline, formatDday(days)].forEach(function(value) {
-        const cell = document.createElement("td");
-        cell.textContent = value;
-        row.appendChild(cell);
+    trademarks.push({
+        trademark: trademark,
+        country: country,
+        deadline: deadline
     });
 
-    row.cells[3].className = status;
-
-    // Create a delete button
-    const actionCell = document.createElement("td");
-    const deleteButton = document.createElement("button");
-
-    deleteButton.textContent = "Delete";
-
-    deleteButton.addEventListener("click", function() {
-        row.remove();
-    });
-
-    actionCell.appendChild(deleteButton);
-    row.appendChild(actionCell);
-
-    trademarkList.appendChild(row);
-
-    // Clear the input form
+    saveTrademarks();
+    renderTrademarks();
     form.reset();
 });
+
+// Display saved records when the page loads
+renderTrademarks();
