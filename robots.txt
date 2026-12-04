@@ -1,0 +1,5 @@
+
+User-agent: *
+Allow: /
+
+Sitemap: https://lee-jooyun.github.io/trademark-deadline-tracker/sitemap.xml
